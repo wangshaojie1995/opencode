@@ -33,7 +33,7 @@ fn gemini_model(id: &str) -> Model {
     google::Google::from_env()
         .base_url("https://generativelanguage.test/v1beta/")
         .api_key("test")
-        .model(id)
+        .gemini(id)
 }
 
 fn sse_events(events: &[Value]) -> String {
@@ -334,7 +334,7 @@ fn omits_system_instruction_and_tools_with_cached_content() {
         .project("vertex-project")
         .labels([("component", "opencode")])
         .build()
-        .model("gemini-3.5-flash")
+        .model_with("gemini-3.5-flash", ModelDefinition::api("generate-content"))
         .unwrap();
     let vertex_prepared = client
         .compile_request(

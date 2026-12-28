@@ -135,7 +135,7 @@ describe("Gemini route", () => {
         project: "vertex-project",
         location: "global",
         accessToken: "vertex-token",
-      }).model("gemini-3.5-flash")
+      }).model("gemini-3.5-flash", { api: "generate-content" })
       const vertexPrepared = yield* compile(
         ai.request({
           model: vertex,
@@ -1112,6 +1112,28 @@ describe("Gemini route", () => {
         totalTokens: 1039,
         native: { google: { promptTokenCount: 271, toolUsePromptTokenCount: 480 } },
       })
+    }),
+  )
+
+  it.effect("preserves unmodeled usageMetadata fields in usage.native", () =>
+    Effect.gen(function* () {
+      const usageMetadata = {
+        promptTokenCount: 8,
+        candidatesTokenCount: 1,
+        totalTokenCount: 9,
+        promptTokensDetails: [{ modality: "TEXT", tokenCount: 8 }],
+        candidatesTokensDetails: [{ modality: "TEXT", tokenCount: 1 }],
+        serviceTier: "STANDARD",
+        trafficType: "ON_DEMAND",
+        opencode: { billing_source: "balance", list_cost: 0.0000049 },
+      }
+      const body = sseEvents({
+        candidates: [{ content: { role: "model", parts: [{ text: "ok" }] }, finishReason: "STOP" }],
+        usageMetadata,
+      })
+      const response = yield* ai.generate(request).pipe(Effect.provide(fixedResponse(body)))
+
+      expect(response.usage?.native).toEqual({ google: usageMetadata })
     }),
   )
 
